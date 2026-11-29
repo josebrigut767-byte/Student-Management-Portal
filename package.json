@@ -1,0 +1,19 @@
+{
+  "name": "student-management-portal",
+  "private": true,
+  "scripts": {
+    "install:all": "npm --prefix client install && npm --prefix server install",
+    "dev:client": "npm --prefix client run dev",
+    "dev:server": "npm --prefix server run dev",
+    "build": "npm --prefix client install --include=dev && npm --prefix server install && npm --prefix client run build",
+    "start": "npm --prefix server start",
+    "test": "npm --prefix server test",
+    "test:security": "npm --prefix server run test:security"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "serverless-http": "^3.2.0"
+  }
+}
