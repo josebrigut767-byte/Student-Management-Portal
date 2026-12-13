@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+<title>License</title>
+<style>
+  body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: #F4F7FA; color: #102C45; }
+  header { background: #102C45; color: #fff; padding: 22px 28px; border-bottom: 4px solid #16BFA5; }
+  header h1 { margin: 0; font-size: 20px; }
+  main { padding: 24px 28px; }
+  .status { padding: 12px 14px; border-radius: 10px; background: #fff; border: 1px solid #DCE4EB; margin-bottom: 18px; line-height: 1.45; }
+  .status.locked { background: #FBE3E0; border-color: #F0B8B1; color: #7A1D12; }
+  .status.ok { background: #DDF5F0; border-color: #A9E3D8; color: #0A6B5C; }
+  label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  textarea { width: 100%; box-sizing: border-box; height: 110px; padding: 10px; border: 1px solid #C5D1DB; border-radius: 9px; font: 13px Consolas, monospace; resize: none; }
+  textarea:focus { outline: 3px solid rgba(22,191,165,.35); border-color: #16BFA5; }
+  .err { color: #A3281C; font-size: 13px; min-height: 18px; margin: 8px 0; }
+  .row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+  button { font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 9px; border: 1px solid #C5D1DB; background: #fff; color: #102C45; cursor: pointer; }
+  button.primary { background: #16BFA5; border-color: #16BFA5; }
+  button:disabled { opacity: .55; cursor: wait; }
+</style>
+</head>
+<body>
+<header><h1>Software license</h1></header>
+<main>
+  <div id="status" class="status" role="status">Checking license…</div>
+  <label for="key">License key</label>
+  <textarea id="key" spellcheck="false" placeholder="SE1.…"></textarea>
+  <div id="err" class="err" role="alert"></div>
+  <div class="row">
+    <button id="close"></button>
+    <button id="go" class="primary">Activate</button>
+  </div>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fmt = (ms) => new Date(ms).toLocaleDateString(undefined, { dateStyle: 'long' });
+  const LOCK = {
+    'trial-ended': 'Your 7-day trial has ended. Enter a license key to keep using the app.',
+    'license-expired': 'Your license has expired. Enter a new license key to continue.',
+    clock: 'The computer’s date appears to have been set back. Correct the date and time, restart the app, or enter a license key.',
+    tampered: 'The license data could not be verified. Enter your license key to continue.',
+  };
+  const ERR = {
+    format: 'That does not look like a license key. Copy the whole key, starting with SE1.',
+    signature: 'This license key is not valid.',
+    expired: 'This license key has expired.',
+    unconfigured: 'License checking is not set up in this build.',
+    storage: 'The license could not be saved on this computer.',
+    clock: 'The computer’s date appears to have been set back. Correct the date and time, then try again.',
+    'license-expired': 'This license key has expired.',
+  };
+  let locked = false;
+  async function refresh() {
+    const s = await window.licenseApi.status();
+    const box = $('status');
+    locked = s.state === 'locked';
+    box.className = 'status' + (locked ? ' locked' : s.state === 'licensed' ? ' ok' : '');
+    if (locked) box.textContent = LOCK[s.reason] || 'A license key is required.';
+    else if (s.state === 'trial') box.textContent = 'Free trial: ' + s.daysLeft + (s.daysLeft === 1 ? ' day' : ' days') + ' left (ends ' + fmt(s.endsAt) + ').';
+    else box.textContent = 'Licensed' + (s.licensee ? ' to ' + s.licensee : '') + (s.expires ? '. Valid until ' + fmt(Date.parse(s.expires)) + '.' : '. No expiry date.');
+    $('close').textContent = locked ? 'Quit' : 'Close';
+  }
+  $('close').onclick = () => (locked ? window.licenseApi.quit() : window.close());
+  $('go').onclick = async () => {
+    $('err').textContent = '';
+    const key = $('key').value.trim();
+    if (!key) { $('err').textContent = 'Paste your license key first.'; return; }
+    $('go').disabled = true;
+    try {
+      const r = await window.licenseApi.activate(key);
+      if (!r.ok) $('err').textContent = ERR[r.reason] || 'The key could not be activated.';
+      else await refresh();
+    } finally { $('go').disabled = false; }
+  };
+  refresh();
+</script>
+</body>
+</html>
